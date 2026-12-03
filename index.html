@@ -1209,6 +1209,13 @@ const ARQS = {
   ESC:{forma:"La Nube Morada",simbolo:"Como una nube que pasa sin afán: sus bordes suaves y su postura relajada buscan la desconexión rápida, planes de bajo esfuerzo y pausas en la ciudad sin complicaciones.",nombre:'Escapista barrial',corto:'Escapista',lema:'Desconexión semanal inmediata y bajo esfuerzo logístico.',
     foco:'Planes cercanos y relajados para romper la rutina sin complicarse.',riesgo:'Media: busca entornos seguros y familiares.',improv:'Alta: decide el plan entre viernes y sábado.',ahorra:'logística compleja y viajes largos',gasta:'gastronomía típica y planes cercanos',energia:3},
 };
+// Nombres de perfil conjugados según el género que eligió la persona al registrarse
+let GEN='';
+const ARQ_F={CUR:['Curadora gastronómica','Curadora'],PLA:['Planificadora precavida','Planificadora'],EXP:['Exploradora urbana','Exploradora'],FAN:['Fanática de tarima','Fanática'],ACT:['Aventurera al aire libre','Aventurera'],ESC:['Escapista barrial','Escapista']};
+Object.keys(ARQS).forEach(k=>{const A=ARQS[k],n=A.nombre,c=A.corto,f=ARQ_F[k]||[n,c];A.nombreBase=n;
+  Object.defineProperty(A,'nombre',{get:()=>GEN==='Mujer'?f[0]:n,enumerable:true});
+  Object.defineProperty(A,'corto',{get:()=>GEN==='Mujer'?f[1]:c,enumerable:true});});
+
 const ARQ_ORDER = ['CUR','PLA','EXP','FAN','ACT','ESC'];
 /* Pantalla de elección directa: cada dibujo con una frase en lenguaje de calle */
 const ELIGE = {
@@ -2641,9 +2648,9 @@ function Perfil({demo,setDemo,perfil,alias,setAlias,energia,store,me,byId,openPl
   const modeTxt={db:'Conectado: tus comentarios, visitas y lugares los ve todo el equipo de prueba.','db-lectura':'Modo de prueba: tus visitas, comentarios y lugares se guardan solo en este teléfono.',local:'Sin conexión compartida: lo que agregues se guarda solo en este teléfono.',cargando:'Conectando…'}[store.mode];
   const csv=col=>{
     const S=store.shared;
-    if(col==='participantes') return ['alias,edad,genero,nacionalidad,perfil,coincidencia,energia,respuestas,fecha',...S.participantes.map(x=>[x.alias,x.edad||'',x.genero||'',x.nacionalidad||'',ARQS[x.arq]?ARQS[x.arq].nombre:x.arq,x.coincidencia,energiaTxt(x.energia),(x.respuestas||[]).join(''),new Date(x.ts).toISOString()].map(csvCell).join(','))].join('\n');
-    if(col==='visitas') return ['alias,perfil,lugar_id,lugar,barrio,pin,bano_limpio,se_podia_hablar,estrellas,incentivo,fecha',...S.visitas.map(x=>{const p=byId[x.place]||{};return [x.alias,ARQS[x.arq]?ARQS[x.arq].corto:'',x.place,p.nombre,p.barrio,x.codigo||'',x.bano,x.hablar,x.estrellas!=null?x.estrellas:(x.recomienda||''),x.incentivo||'',new Date(x.ts).toISOString()].map(csvCell).join(',');})].join('\n');
-    if(col==='comentarios') return ['alias,perfil,lugar,comentario,tiene_foto,fecha',...S.comentarios.map(x=>[x.alias,ARQS[x.arq]?ARQS[x.arq].corto:'',(byId[x.place]||{}).nombre||x.place,x.texto,x.foto?'sí':'no',new Date(x.ts).toISOString()].map(csvCell).join(','))].join('\n');
+    if(col==='participantes') return ['alias,edad,genero,nacionalidad,perfil,coincidencia,energia,respuestas,fecha',...S.participantes.map(x=>[x.alias,x.edad||'',x.genero||'',x.nacionalidad||'',ARQS[x.arq]?ARQS[x.arq].nombreBase:x.arq,x.coincidencia,energiaTxt(x.energia),(x.respuestas||[]).join(''),new Date(x.ts).toISOString()].map(csvCell).join(','))].join('\n');
+    if(col==='visitas') return ['alias,perfil,lugar_id,lugar,barrio,pin,bano_limpio,se_podia_hablar,estrellas,incentivo,fecha',...S.visitas.map(x=>{const p=byId[x.place]||{};return [x.alias,ARQS[x.arq]?ARQS[x.arq].nombreBase:'',x.place,p.nombre,p.barrio,x.codigo||'',x.bano,x.hablar,x.estrellas!=null?x.estrellas:(x.recomienda||''),x.incentivo||'',new Date(x.ts).toISOString()].map(csvCell).join(',');})].join('\n');
+    if(col==='comentarios') return ['alias,perfil,lugar,comentario,tiene_foto,fecha',...S.comentarios.map(x=>[x.alias,ARQS[x.arq]?ARQS[x.arq].nombreBase:'',(byId[x.place]||{}).nombre||x.place,x.texto,x.foto?'sí':'no',new Date(x.ts).toISOString()].map(csvCell).join(','))].join('\n');
     return ['nombre,barrio,direccion,categoria,energia,por_que,aportado_por,fecha',...S.joyas.map(x=>[x.nombre,x.barrio,x.direccion,x.categoria,energiaTxt(x.energia),x.porque,x.alias,new Date(x.ts).toISOString()].map(csvCell).join(','))].join('\n');
   };
   const exportar=async col=>{const data=csv(col);const dl=store.downloads.current;
@@ -2704,6 +2711,7 @@ function App(){
   const [screen,setScreen]=useState(saved0.perfil&&saved0.alias?'main':'splash');
   const [alias,setAliasS]=useState(saved0.alias||'');
   const [datos,setDatos]=useState(saved0.datos||null);
+  GEN=(datos&&datos.genero)||'';
   const [perfil,setPerfil]=useState(saved0.perfil||null);
   const [energia,setEnergia]=useState(saved0.energia||0);
   const [origin,setOrigin]=useState(()=>{const o=saved0.origin;if(o&&o.lat)return o;return (o&&ORIGENES.find(x=>x.id===o.id))||ORIGENES[0];});
