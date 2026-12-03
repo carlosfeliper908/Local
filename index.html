@@ -46,6 +46,7 @@ a{color:inherit}
 .btn-sm{min-height:40px;font-size:13.5px;padding:0 16px;width:auto}
 .link{color:var(--blue);font-weight:600;font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:16px}
+.gen-row{display:flex;gap:8px}.gen-op{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 8px;min-height:48px;border:1.5px solid var(--line);border-radius:14px;background:var(--paper);font:600 15px var(--f-body);color:var(--ink);cursor:pointer}.gen-op.on{background:var(--ink);border-color:var(--ink);color:#fff}.field .lbl{font-size:13px;font-weight:700}
 .chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;background:var(--paper);white-space:nowrap}
 .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .chip.or.on{background:var(--orange-btn);border-color:var(--orange-btn)}
@@ -1475,7 +1476,7 @@ function matchScore(j,arq,energia){
 }
 /* Frase que acompaña siempre al porcentaje: el número nunca va solo. Desde 63% hacia abajo, el tono baja. */
 function fraseDe(s){
-  if(s>=90) return 'Estoy seguro de que te va a gustar';
+  if(s>=90) return 'Sin duda te va a gustar';
   if(s>=80) return 'Creo que te va a gustar';
   if(s>=70) return 'Puede ser un buen plan para ti';
   if(s>63) return 'Vale la pena que lo pruebes';
@@ -1691,18 +1692,37 @@ function Splash({onGoogle,onSkip}){
     <p class="muted tiny" style=${{margin:0,textAlign:'center'}}>Al continuar, aceptas descubrir la ciudad a tu propio ritmo.<br/>Prototipo de tesis.</p>
   </div></div>`;
 }
-function NameStep({inicial,onBack,onDone}){
+const GENEROS=['Hombre','Mujer','Otro'];
+const PAISES=['Colombia','Venezuela','Ecuador','Perú','México','Argentina','Chile','Brasil','Estados Unidos','España','Alemania','Francia','Otro'];
+function NameStep({inicial,datos,onBack,onDone}){
+  const d0=datos||{};
   const [n,setN]=useState(inicial||'');
-  return html`<div class="scroll"><form class="pad stack" style=${{gap:'18px',paddingBlock:'20px 26px'}} onSubmit=${e=>{e.preventDefault();if(n.trim())onDone(n.trim());}}>
+  const [edad,setEdad]=useState(d0.edad?String(d0.edad):'');
+  const [genero,setGenero]=useState(d0.genero||'');
+  const [nac,setNac]=useState(d0.nacionalidad||'');
+  const e=parseInt(edad,10);
+  const edadOk=e>=14&&e<=99;
+  const ok=n.trim()&&edadOk&&genero&&nac.trim();
+  return html`<div class="scroll"><form class="pad stack" style=${{gap:'18px',paddingBlock:'20px 26px'}} onSubmit=${ev=>{ev.preventDefault();if(ok)onDone(n.trim(),{edad:e,genero,nacionalidad:nac.trim()});}}>
     <button type="button" class="iconbtn" onClick=${onBack} aria-label="Volver"><${Icon} n="back"/></button>
     <div class="stack" style=${{gap:'8px'}}>
       <span class="eyebrow">Mucho gusto, soy tu bacán</span>
       <h2 class="disp" style=${{fontSize:'28px'}}>Primero presentémonos: ¿cómo te llamas?</h2>
     </div>
-    <p class="muted" style=${{margin:0}}>Con este nombre te van a conocer en Local. Con él aparecerán tus recomendaciones, opiniones y fotos, y los sitios que quieras compartir.</p>
+    <p class="muted" style=${{margin:0}}>Con este nombre te voy a llamar en Local. Tu edad, género y nacionalidad me ayudan a conocerte mejor.</p>
     <div class="field"><label for="alias">Tu nombre</label>
-      <input id="alias" class="input" value=${n} onInput=${e=>setN(e.target.value)} placeholder="Ej. Laura" autocomplete="nickname" maxlength="40"/></div>
-    <button class="btn" type="submit" disabled=${!n.trim()}>Continuar</button>
+      <input id="alias" class="input" value=${n} onInput=${ev=>setN(ev.target.value)} placeholder="Ej. Laura" autocomplete="nickname" maxlength="40"/></div>
+    <div class="field"><label for="edad">Edad</label>
+      <input id="edad" class="input" type="number" inputmode="numeric" min="14" max="99" value=${edad} onInput=${ev=>setEdad(ev.target.value.replace(/\D/g,'').slice(0,2))} placeholder="Ej. 22"/>
+      ${edad && !edadOk && html`<span class="muted" style=${{fontSize:'13px'}}>Escribe una edad entre 14 y 99.</span>`}</div>
+    <div class="field"><span class="lbl" id="lbl-gen">Género</span>
+      <div class="gen-row" role="radiogroup" aria-labelledby="lbl-gen">
+        ${GENEROS.map(g=>html`<button type="button" key=${g} role="radio" aria-checked=${genero===g} class=${'gen-op'+(genero===g?' on':'')} onClick=${()=>setGenero(g)}>${g}</button>`)}
+      </div></div>
+    <div class="field"><label for="nac">Nacionalidad</label>
+      <input id="nac" class="input" list="paises" value=${nac} onInput=${ev=>setNac(ev.target.value)} placeholder="Ej. Colombia" autocomplete="country-name" maxlength="40"/>
+      <datalist id="paises">${PAISES.map(x=>html`<option key=${x} value=${x}/>`)}</datalist></div>
+    <button class="btn" type="submit" disabled=${!ok}>Continuar</button>
   </form></div>`;
 }
 function ComoFunciona({onBack,onNext,onTodos}){
@@ -2621,7 +2641,7 @@ function Perfil({demo,setDemo,perfil,alias,setAlias,energia,store,me,byId,openPl
   const modeTxt={db:'Conectado: tus comentarios, visitas y lugares los ve todo el equipo de prueba.','db-lectura':'Modo de prueba: tus visitas, comentarios y lugares se guardan solo en este teléfono.',local:'Sin conexión compartida: lo que agregues se guarda solo en este teléfono.',cargando:'Conectando…'}[store.mode];
   const csv=col=>{
     const S=store.shared;
-    if(col==='participantes') return ['alias,perfil,coincidencia,energia,respuestas,fecha',...S.participantes.map(x=>[x.alias,ARQS[x.arq]?ARQS[x.arq].nombre:x.arq,x.coincidencia,energiaTxt(x.energia),(x.respuestas||[]).join(''),new Date(x.ts).toISOString()].map(csvCell).join(','))].join('\n');
+    if(col==='participantes') return ['alias,edad,genero,nacionalidad,perfil,coincidencia,energia,respuestas,fecha',...S.participantes.map(x=>[x.alias,x.edad||'',x.genero||'',x.nacionalidad||'',ARQS[x.arq]?ARQS[x.arq].nombre:x.arq,x.coincidencia,energiaTxt(x.energia),(x.respuestas||[]).join(''),new Date(x.ts).toISOString()].map(csvCell).join(','))].join('\n');
     if(col==='visitas') return ['alias,perfil,lugar_id,lugar,barrio,pin,bano_limpio,se_podia_hablar,estrellas,incentivo,fecha',...S.visitas.map(x=>{const p=byId[x.place]||{};return [x.alias,ARQS[x.arq]?ARQS[x.arq].corto:'',x.place,p.nombre,p.barrio,x.codigo||'',x.bano,x.hablar,x.estrellas!=null?x.estrellas:(x.recomienda||''),x.incentivo||'',new Date(x.ts).toISOString()].map(csvCell).join(',');})].join('\n');
     if(col==='comentarios') return ['alias,perfil,lugar,comentario,tiene_foto,fecha',...S.comentarios.map(x=>[x.alias,ARQS[x.arq]?ARQS[x.arq].corto:'',(byId[x.place]||{}).nombre||x.place,x.texto,x.foto?'sí':'no',new Date(x.ts).toISOString()].map(csvCell).join(','))].join('\n');
     return ['nombre,barrio,direccion,categoria,energia,por_que,aportado_por,fecha',...S.joyas.map(x=>[x.nombre,x.barrio,x.direccion,x.categoria,energiaTxt(x.energia),x.porque,x.alias,new Date(x.ts).toISOString()].map(csvCell).join(','))].join('\n');
@@ -2683,6 +2703,7 @@ function App(){
   const saved0=store.saved;
   const [screen,setScreen]=useState(saved0.perfil&&saved0.alias?'main':'splash');
   const [alias,setAliasS]=useState(saved0.alias||'');
+  const [datos,setDatos]=useState(saved0.datos||null);
   const [perfil,setPerfil]=useState(saved0.perfil||null);
   const [energia,setEnergia]=useState(saved0.energia||0);
   const [origin,setOrigin]=useState(()=>{const o=saved0.origin;if(o&&o.lat)return o;return (o&&ORIGENES.find(x=>x.id===o.id))||ORIGENES[0];});
@@ -2697,7 +2718,7 @@ function App(){
   const [modal,setModal]=useState(null); // origin | add | checkin
   const [toastMsg,setToastMsg]=useState('');
   const [fromProfile,setFromProfile]=useState(false);
-  useEffect(()=>{const s=load();persist({...s,alias,perfil,energia,origin,guardadas:[],ruta,demo,zone,ubicado});},[alias,perfil,energia,origin,ruta,demo,zone,ubicado]);
+  useEffect(()=>{const s=load();persist({...s,alias,datos,perfil,energia,origin,guardadas:[],ruta,demo,zone,ubicado});},[alias,datos,perfil,energia,origin,ruta,demo,zone,ubicado]);
   useEffect(()=>{if(!toastMsg)return;const t=setTimeout(()=>setToastMsg(''),2600);return ()=>clearTimeout(t);},[toastMsg]);
   const toast=setToastMsg;
   const me=store.ident;
@@ -2712,9 +2733,9 @@ function App(){
     const toggleRuta=id=>setRuta(r=>{ if(r.includes(id)){ setAvisoRuta(null); return r.filter(x=>x!==id); } setAvisoRuta({id,n:r.length+1,k:Date.now()}); return [...r,id]; });
   const setArq=k=>setPerfil(p=>({...(p||{}),arq:k,coincidencia:p&&p.puntos?Math.round(p.puntos[k]/6*100):null,segundo:null,manual:true}));
   const elegirPerfil=async k=>{const nuevo=!perfil;setPerfil({arq:k,coincidencia:null,metodo:'eleccion'});setFromProfile(false);setScreen('main');if(nuevo)setTab('explorar');
-    try{ if(store.mode==='db'||store.mode==='local') await store.add('participantes',{alias,uid:me.uid||null,arq:k,metodo:'eleccion',energia:0,ts:Date.now()}); }catch(e){} };
+    try{ if(store.mode==='db'||store.mode==='local') await store.add('participantes',{alias,...(datos||{}),uid:me.uid||null,arq:k,metodo:'eleccion',energia:0,ts:Date.now()}); }catch(e){} };
   const finishQuiz=async ans=>{const r=scoreQuiz(ans);const pf={...r,respuestas:ans};setPerfil(pf);setScreen('result');
-    try{ if(store.mode==='db'||store.mode==='local') await store.add('participantes',{alias,uid:me.uid||null,arq:r.arq,coincidencia:r.coincidencia,respuestas:ans,energia:0,ts:Date.now()}); }catch(e){} };
+    try{ if(store.mode==='db'||store.mode==='local') await store.add('participantes',{alias,...(datos||{}),uid:me.uid||null,arq:r.arq,coincidencia:r.coincidencia,respuestas:ans,energia:0,ts:Date.now()}); }catch(e){} };
   useEffect(()=>{ try{ const h=decodeURIComponent((location.hash||'').slice(1)); if(h&&byId[h]&&screen==='main') setDetail(h);}catch(e){} },[]);
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
   /* Lo real manda: los datos de ejemplo solo llenan lugares sin ninguna visita */
@@ -2729,10 +2750,10 @@ function App(){
       pos=>{const {latitude:a,longitude:b}=pos.coords; if(EN_BOGOTA(a,b)) fijarOrigen({id:'gps',n:'tu ubicación actual',...latLngToGrid(a,b),lat:a,lng:b});},
       ()=>{}, {enableHighAccuracy:true,timeout:8000,maximumAge:60000}); }catch(e){} },[screen]);
   const p=detail&&byId[detail];
-  const reset=()=>{setUbicado(false);setPlacing(false);setPerfil(null);setAliasS('');setRuta([]);setEnergia(0);setDetail(null);setTab('explorar');setZone('cerca');setOrigin(ORIGENES[0]);setHere(h=>({...h,...puntoEn(0),d:0,seen:[],started:false}));setModal(null);setScreen('splash');};
+  const reset=()=>{setUbicado(false);setPlacing(false);setPerfil(null);setAliasS('');setDatos(null);setRuta([]);setEnergia(0);setDetail(null);setTab('explorar');setZone('cerca');setOrigin(ORIGENES[0]);setHere(h=>({...h,...puntoEn(0),d:0,seen:[],started:false}));setModal(null);setScreen('splash');};
   let body;
   if(screen==='splash') body=html`<${Splash} onGoogle=${()=>setScreen('name')} onSkip=${()=>{setAliasS(alias||me.nombre||'Visitante');setPerfil({arq:'ESC',coincidencia:null});setScreen('main');}}/>`;
-  else if(screen==='name') body=html`<${NameStep} inicial=${alias||me.nombre} onBack=${()=>setScreen('splash')} onDone=${n=>{setAliasS(n);setScreen('como');}}/>`;
+  else if(screen==='name') body=html`<${NameStep} inicial=${alias||me.nombre} datos=${datos} onBack=${()=>setScreen('splash')} onDone=${(n,d)=>{setAliasS(n);setDatos(d);setScreen('como');}}/>`;
   else if(screen==='como') body=html`<${ComoFunciona} onBack=${()=>setScreen('name')} onNext=${()=>setScreen('elige')} onTodos=${()=>{setPerfil({arq:'ESC',coincidencia:null,metodo:'todos'});setScreen('main');setTab('explorar');}}/>`;
   else if(screen==='elige') body=html`<${EligePerfil} inicial=${perfil&&perfil.arq} onBack=${()=>setScreen(perfil?'main':'como')} onDone=${elegirPerfil}/>`;
   else if(screen==='quiz') body=html`<${Quiz} onBack=${()=>setScreen(perfil?'main':'name')} onDone=${finishQuiz}/>`;
