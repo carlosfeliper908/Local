@@ -967,7 +967,13 @@ print-color-adjust: exact;
 .fila .tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--esmeralda-soft);color:var(--esmeralda-ink)}
 .fila.dest .fila-top{flex-direction:column;align-items:stretch;padding:0;gap:0}
 .fila.dest .foto{width:100%;height:200px;border-radius:0}
-.fila.dest .badge{left:12px;bottom:12px;font-size:20px;padding:7px 12px}
+.fila.dest .badge{left:12px;bottom:12px;font-size:20px;padding:7px 14px;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px)}
+.fila .badge .bfrase{display:none}
+.fila:not(.dest) .foto .badge{display:none}
+.badge-pill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;max-width:100%;background:color-mix(in srgb,var(--pc) 72%,#000);color:#fff;padding:5px 11px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.badge-pill b{font:800 14px/1 var(--f-display);letter-spacing:-.01em}
+.badge-pill span{font:700 11.5px/1.2 var(--f-body);padding-left:8px;border-left:1.5px solid rgba(255,255,255,.45)}
+.fila.dest .badge .bfrase{display:inline;font:700 13.5px/1.2 var(--f-body);letter-spacing:0;padding-left:10px;border-left:1.5px solid rgba(255,255,255,.45)}
 .fila.dest .info{padding:12px 14px 14px}
 .fila.dest .nom{font-size:20px}
 .fila .fila-mas{padding:0 12px 14px}
@@ -2150,12 +2156,12 @@ function Explore(props){
             const h=p.habitabilidad||{}; const tags=[h.banoLimpio&&'Baño limpio',h.ambienteParaHablar&&'Se puede hablar'].filter(Boolean);
             return html`${i===0&&!enFrag&&html`<p key="t1" class="seccion-l">Lo que más va contigo</p>`}${i===3&&!enFrag&&html`<p key="t2" class="seccion-l">Más lugares en la zona</p>`}<div key=${p.id} class=${'fila'+(ab?' ab':'')+(dest?' dest':'')} style=${{'--pc':ICONS[k].color}}>
             <button class="fila-top" aria-expanded=${ab} onClick=${()=>setAbierto(ab?null:p.id)}>
-              <span class="foto">${foto?html`<img src=${foto} alt="" loading="lazy" style=${foco(foto,dest)}/>`:html`<${ArqImg} k=${k} s=${46}/>`}<span class="badge" aria-label=${s+'% compatible'}>${s}%</span></span>
+              <span class="foto">${foto?html`<img src=${foto} alt="" loading="lazy" style=${foco(foto,dest)}/>`:html`<${ArqImg} k=${k} s=${46}/>`}<span class="badge" aria-label=${s+'% compatible. '+fraseDe(s)}>${s}%<span class="bfrase">${fraseDe(s)}</span></span></span>
               <span class="stack info" style=${{flex:1,minWidth:0,gap:'4px'}}>
                 ${enFrag&&nroDe(p.id)>0&&html`<span class="tiny muted" style=${{fontWeight:700}}>Parada ${nroDe(p.id)}</span>`}
                 <span class="row" style=${{gap:'8px',alignItems:'flex-start'}}><strong class="disp nom" style=${{flex:1,minWidth:0}}>${p.nombre}</strong><span class="flecha"><${Icon} n="fwd" s=${18}/></span></span>
                 <span class="tiny muted" style=${{fontWeight:600}}>${zonaTxt(p.barrio)} · ${fmtDist(d)}</span>
-                <span class="frase-pct"><b>${s}%</b> · ${fraseDe(s)}</span>
+                ${!dest && html`<span class="badge-pill"><b>${s}%</b><span>${fraseDe(s)}</span></span>`}
                 <span class="gusto"><${CheckMark} s=${11}/>${razonDe(p,arq,energia)}</span>
                 ${tags.length>0&&html`<span class="tags">${tags.map(t=>html`<span key=${t} class="tag">✓ ${t}</span>`)}</span>`}
               </span>
