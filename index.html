@@ -1227,6 +1227,9 @@ const ELIGE = {
   ACT:{t:['Aventurero','al aire libre'],forma:'Triángulo verde',d:'Madrugas, subes a los cerros, montas en bici y prefieres el aire libre.'},
   ESC:{t:['Escapista','barrial'],forma:'Nube morada',d:'Tienes una tarde libre y quieres salir de la rutina sin complicarte.'},
 };
+// Las dos líneas del nombre bajo cada dibujo también se conjugan según el género
+Object.keys(ELIGE).forEach(k=>{const E=ELIGE[k],m=E.t,f=ARQ_F[k],fem=[f[1],f[0].slice(f[1].length+1)];
+  Object.defineProperty(E,'t',{get:()=>GEN==='Mujer'?fem:GEN==='Otro'?['Persona '+fem[0].toLowerCase(),fem[1]]:m,enumerable:true});});
 const CAMPO_ORDEN=['USA_07','USA_13','USA_12','USA_09','USA_05','USA_11'];
 const ELIGE_ORDEN=['EXP','CUR','PLA','FAN','ACT','ESC'];
 const LETRA = {A:'CUR',B:'PLA',C:'EXP',D:'FAN',E:'ACT',F:'ESC'};
@@ -1517,7 +1520,7 @@ function planRoute(j,origin,arq,night){
   const cruzaMuerto = lo<PUNTO_MUERTO.cl1 && hi>PUNTO_MUERTO.cl0 && !(origin.cl>=PUNTO_MUERTO.cl0&&origin.cl<=PUNTO_MUERTO.cl1&&j.cl>=PUNTO_MUERTO.cl0&&j.cl<=PUNTO_MUERTO.cl1&&false);
   const why=[]; let modo='walking';
   const caminable = arq==='EXP'?1800:arq==='ACT'?2200:arq==='PLA'?600:1200;
-  if(arq==='PLA'){ modo='driving'; why.push('Tu perfil Planificador prioriza transporte puerta a puerta.'); }
+  if(arq==='PLA'){ modo='driving'; why.push('Tu perfil '+ARQS.PLA.corto+' prioriza transporte puerta a puerta.'); }
   else if(d>caminable){ modo=arq==='ACT'&&!night&&d<6000?'bicycling':'driving'; why.push(`Está a ${fmtDist(d)}: más de lo que tu perfil suele caminar.`); }
   if(night&&cruzaMuerto&&modo==='walking'){ modo='driving'; why.push('El trayecto cruza el punto muerto de la Calle 19 a la 26, desierto después de las 6:00 PM.'); }
   else if(night&&cruzaMuerto) why.push('Evitas el punto muerto de la Calle 19 a la 26 después de las 6:00 PM.');
