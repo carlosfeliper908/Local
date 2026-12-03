@@ -1213,8 +1213,9 @@ const ARQS = {
 let GEN='';
 const ARQ_F={CUR:['Curadora gastronómica','Curadora'],PLA:['Planificadora precavida','Planificadora'],EXP:['Exploradora urbana','Exploradora'],FAN:['Fanática de tarima','Fanática'],ACT:['Aventurera al aire libre','Aventurera'],ESC:['Escapista barrial','Escapista']};
 Object.keys(ARQS).forEach(k=>{const A=ARQS[k],n=A.nombre,c=A.corto,f=ARQ_F[k]||[n,c];A.nombreBase=n;
-  Object.defineProperty(A,'nombre',{get:()=>GEN==='Mujer'?f[0]:n,enumerable:true});
-  Object.defineProperty(A,'corto',{get:()=>GEN==='Mujer'?f[1]:c,enumerable:true});});
+  const o=['Persona '+f[0].toLowerCase(),'Persona '+f[1].toLowerCase()];
+  Object.defineProperty(A,'nombre',{get:()=>GEN==='Mujer'?f[0]:GEN==='Otro'?o[0]:n,enumerable:true});
+  Object.defineProperty(A,'corto',{get:()=>GEN==='Mujer'?f[1]:GEN==='Otro'?o[1]:c,enumerable:true});});
 
 const ARQ_ORDER = ['CUR','PLA','EXP','FAN','ACT','ESC'];
 /* Pantalla de elección directa: cada dibujo con una frase en lenguaje de calle */
