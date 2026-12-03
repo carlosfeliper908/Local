@@ -77,6 +77,10 @@ textarea.input{min-height:90px;resize:vertical;line-height:1.45}
 @keyframes lcblink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 .lc-peek{animation:lcpeek 3.2s ease-in-out infinite}.lc-look{animation:lclook 4.5s ease-in-out infinite}.lc-blink{animation:lcblink 5s infinite;transform-box:fill-box;transform-origin:center}
 @media (prefers-reduced-motion:reduce){.lc-peek,.lc-look,.lc-blink{animation:none}}
+.frase-pct{font-size:12.5px;font-weight:600;color:var(--orange-deep);line-height:1.3}
+.frase-pct b{font-family:var(--f-display);font-weight:700}
+.cta-entrar{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;border-radius:16px;background:var(--orange);color:#fff;font-family:var(--f-display);font-weight:700;font-size:19px;letter-spacing:-.01em;width:100%;box-shadow:0 8px 22px rgba(235,90,46,.32);transition:transform .15s ease,box-shadow .15s ease}
+.cta-entrar:active{transform:scale(.98);box-shadow:0 4px 12px rgba(235,90,46,.28)}
 .google{display:flex;align-items:center;justify-content:center;gap:12px;min-height:56px;border-radius:14px;background:var(--paper);border:1.5px solid var(--line);font-weight:700;font-size:16px;width:100%}
 
 /* Quiz */
@@ -1463,6 +1467,14 @@ function matchScore(j,arq,energia){
   if(energia){ const d=Math.abs((j.energia||2)-energia); s+= d===0?3:d===1?-6:-18; }
   return Math.max(30,Math.min(99,s));
 }
+/* Frase que acompaña siempre al porcentaje: el número nunca va solo. Desde 63% hacia abajo, el tono baja. */
+function fraseDe(s){
+  if(s>=90) return 'Estoy seguro de que te va a gustar';
+  if(s>=80) return 'Creo que te va a gustar';
+  if(s>=70) return 'Puede ser un buen plan para ti';
+  if(s>63) return 'Vale la pena que lo pruebes';
+  return 'No sé si sea tu estilo, pero puede sorprenderte';
+}
 function razonDe(p,arq,energia){
   const h=p.habitabilidad, txt=(p.nombre+' '+p.esJoyaPorQue+' '+(p.infraestructura||'')).toLowerCase(), A=ARQS[arq], f=[];
   const economico=/Económico|Gratuito/.test(p.presupuesto||'');
@@ -1668,9 +1680,9 @@ function Splash({onGoogle,onSkip}){
     </div>
     <div class="illus"><svg viewBox="0 0 320 190" role="img" aria-label="El bacán de LOCAL se asoma y te saluda con la mano"><defs><clipPath id="heroclip"><rect width="320" height="190" rx="24"/></clipPath></defs><g clip-path="url(#heroclip)"><rect width="320" height="190" fill="#2C2E83"/><g class="lc-peek"><g class="lc-wave"><path d="M232 156 Q262 146 272 108" fill="none" stroke="#111111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M272 108 l-11 -7 M272 108 l-2 -13 M272 108 l9 -9 M272 108 l13 -1" fill="none" stroke="#111111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M92 200 C84 176 80 158 80 140 C80 98 114 70 160 70 C206 70 240 98 240 140 C240 158 236 176 228 200 Z" fill="#EB5A2E"/><g class="lc-blink"><ellipse cx="134" cy="140" rx="19" ry="27" fill="#FFFFFF"/><ellipse class="lc-look" cx="140" cy="142" rx="12.5" ry="20" fill="#111111"/></g><g class="lc-blink"><ellipse cx="186" cy="140" rx="19" ry="27" fill="#FFFFFF"/><ellipse class="lc-look" cx="192" cy="142" rx="12.5" ry="20" fill="#111111"/></g></g></g></svg></div>
     <div style=${{flex:1}}></div>
-    <button class="google" onClick=${onGoogle}><${GoogleG}/>Continuar con Google</button>
+    <button class="cta-entrar" onClick=${onGoogle}>Ingresa a Local<${Icon} n="fwd" s=${22}/></button>
     <button class="link" style=${{alignSelf:'center'}} onClick=${onSkip}>Explorar sin elegir perfil</button>
-    <p class="muted tiny" style=${{margin:0,textAlign:'center'}}>Al continuar, aceptas descubrir la ciudad a tu propio ritmo.<br/>Prototipo de tesis · el acceso con Google es simulado.</p>
+    <p class="muted tiny" style=${{margin:0,textAlign:'center'}}>Al continuar, aceptas descubrir la ciudad a tu propio ritmo.<br/>Prototipo de tesis.</p>
   </div></div>`;
 }
 function NameStep({inicial,onBack,onDone}){
@@ -2114,7 +2126,7 @@ function Explore(props){
         ${!enCampo&&!ubicado&&!cur&&html`<div class="ubica"><strong>Primero dime dónde estás y te digo qué tan cerca te queda todo.</strong><button onClick=${onOrigin}>Ubicarme</button></div>`}
         ${!enCampo&&ubicado&&!cur&&!walking&&html`<span class="dondeestas"><${Icon} n="target" s=${15}/><span>Estás en ${origin.n} · <button onClick=${onOrigin}>Cambiar</button></span></span>`}
         ${cur && html`<${PlaceCard} x=${cur} saved=${ruta.includes(cur.p.id)} toggle=${()=>toggleRuta(cur.p.id)} open=${()=>openPlace(cur.p.id)} night=${night} arq=${arq} energia=${energia} origin=${base} nro=${enFrag}/>`}
-        ${!cur && items.length>0 && html`<p class="voz" style=${{margin:'2px 0 0'}}>${enCampo?`${items.length} lugares ya mapeados dentro de la zona. El resto lo encuentras tú hoy.`:enFrag?(walking?'Sigue derecho, yo te aviso.':'Nueve paradas a pie. Dale a caminar y te aviso cuando pases cerca de algo bueno.'):`${mejor?`Para ti como ${A.corto}: ${mejor.p.nombre}, ${mejor.s}%`:''}${cercana&&ubicado&&(!mejor||cercana.p.id!==mejor.p.id)?`. La más cerca: ${cercana.p.nombre}, a ${fmtDist(cercana.d)}`:''}.`}</p>`}
+        ${!cur && items.length>0 && html`<p class="voz" style=${{margin:'2px 0 0'}}>${enCampo?`${items.length} lugares ya mapeados dentro de la zona. El resto lo encuentras tú hoy.`:enFrag?(walking?'Sigue derecho, yo te aviso.':'Nueve paradas a pie. Dale a caminar y te aviso cuando pases cerca de algo bueno.'):`${mejor?`Para ti como ${A.corto}: ${mejor.p.nombre}, ${mejor.s}%. ${fraseDe(mejor.s)}`:''}${cercana&&ubicado&&(!mejor||cercana.p.id!==mejor.p.id)?`. La más cerca: ${cercana.p.nombre}, a ${fmtDist(cercana.d)}`:''}.`}</p>`}
         ${!cur && items.length===0 && html`<div class="stack" style=${{gap:'8px'}}>
           <p class="voz" style=${{margin:0}}>${enCampo?'Todavía no hay lugares en esta zona. Hoy los sumas tú con el +.':zone==='cerca'?'Por aquí cerca no tengo nada todavía.':'Con esos filtros no queda nada. Afloja uno y seguimos.'}</p>
           ${zone==='cerca'&&nearest&&html`<button class="btn btn-sm btn-ghost" style=${{alignSelf:'flex-start'}} onClick=${()=>cambiarZona(nearest.barrio)}>La más cercana: ${nearest.nombre}</button>`}
@@ -2143,6 +2155,7 @@ function Explore(props){
                 ${enFrag&&nroDe(p.id)>0&&html`<span class="tiny muted" style=${{fontWeight:700}}>Parada ${nroDe(p.id)}</span>`}
                 <span class="row" style=${{gap:'8px',alignItems:'flex-start'}}><strong class="disp nom" style=${{flex:1,minWidth:0}}>${p.nombre}</strong><span class="flecha"><${Icon} n="fwd" s=${18}/></span></span>
                 <span class="tiny muted" style=${{fontWeight:600}}>${zonaTxt(p.barrio)} · ${fmtDist(d)}</span>
+                <span class="frase-pct"><b>${s}%</b> · ${fraseDe(s)}</span>
                 <span class="gusto"><${CheckMark} s=${11}/>${razonDe(p,arq,energia)}</span>
                 ${tags.length>0&&html`<span class="tags">${tags.map(t=>html`<span key=${t} class="tag">✓ ${t}</span>`)}</span>`}
               </span>
@@ -2167,7 +2180,7 @@ function Explore(props){
           <div class="hscroll" style=${{flexWrap:'wrap'}}>${ARQ_ORDER.map(k=>html`<button key=${k} class=${'chip'+(k===arq?' on':'')} onClick=${()=>setArqQuick(k)}>${ARQS[k].corto}</button>`)}</div></div>
         <div class="stack" style=${{gap:'8px'}}><strong>Energía de hoy</strong><${EnergyPicker} value=${energia} onChange=${setEnergia}/>
           ${energia>0 && html`<label class="row small" style=${{gap:'10px'}}><input id="solo-energia" type="checkbox" checked=${soloEnergia} onChange=${e=>setSoloEnergia(e.target.checked)}/>Mostrar solo lugares con esta energía</label>`}</div>
-        ${mejor && html`<div class="mejor" role="status"><span class="tiny" style=${{fontWeight:700,color:'var(--blue)'}}>Con este ajuste, te recomiendo</span><strong class="disp" style=${{fontSize:'18px'}}>${mejor.p.nombre} · ${mejor.s}%</strong><span class="small">${razonDe(mejor.p,arq,energia)}</span></div>`}
+        ${mejor && html`<div class="mejor" role="status"><span class="tiny" style=${{fontWeight:700,color:'var(--blue)'}}>Con este ajuste, te recomiendo</span><strong class="disp" style=${{fontSize:'18px'}}>${mejor.p.nombre} · ${mejor.s}%</strong><span class="small"><b>${fraseDe(mejor.s)}.</b> ${razonDe(mejor.p,arq,energia)}</span></div>`}
         <button class="btn" onClick=${()=>setFilters(false)}>Ver ${items.length} ${items.length===1?'lugar':'lugares'}</button>
       </div>
     <//>`}
@@ -2193,7 +2206,7 @@ function PlaceCard({x,saved,toggle,open,night,arq,energia,origin,nro}){
     <button class="row" style=${{alignItems:'flex-start',gap:'12px',width:'100%'}} onClick=${open}>
       ${n>0&&html`<span class="nro">${n}</span>`}
       <span class="stack" style=${{minWidth:0,flex:1,gap:'3px'}}>
-        <span class="quien">${s}% contigo</span>
+        <span class="frase-pct"><b>${s}%</b> · ${fraseDe(s)}</span>
         <strong class="disp" style=${{fontSize:'20px'}}>${p.nombre}</strong>
       </span>
     </button>
@@ -2335,7 +2348,7 @@ function Detail(props){
           <span class="muted small">${p.direccion} · ${zonaTxt(p.barrio)}</span>
           <${Certs} p=${p}/>
           ${vozDe(p) && html`<p class="voz big" style=${{marginTop:'4px'}}>${vozDe(p)}</p>`}
-          <p class="razon"><${CheckMark} s=${12}/>${sc}% contigo. ${razonDe(p,arq,energia)}</p>
+          <p class="razon"><${CheckMark} s=${12}/><b>${sc}% · ${fraseDe(sc)}.</b> ${razonDe(p,arq,energia)}</p>
           ${p.comunidad && html`<div class="note small">Aporte de <b>${p.autor}</b>. Pendiente de curaduría: el equipo de Local aún no ha verificado este lugar.</div>`}
         </div>
         <div class="facts">
@@ -2596,6 +2609,9 @@ function Perfil({demo,setDemo,perfil,alias,setAlias,energia,store,me,byId,openPl
   const coms=store.shared.comentarios.filter(mine);
   const [editing,setEditing]=useState(false),[n,setN]=useState(alias);
   const [csvOpen,setCsvOpen]=useState(null);
+  const [dev,setDev]=useState(()=>{try{return localStorage.getItem('local-dev')==='1';}catch(e){return false;}});
+  const toques=useRef(0);
+  const tocarNota=()=>{toques.current++; if(toques.current>=5){toques.current=0; const v=!dev; setDev(v); try{localStorage.setItem('local-dev',v?'1':'0');}catch(e){} toast(v?'Opciones del equipo visibles.':'Opciones del equipo ocultas.');}};
   const modeTxt={db:'Conectado: tus comentarios, visitas y lugares los ve todo el equipo de prueba.','db-lectura':'Modo de prueba: tus visitas, comentarios y lugares se guardan solo en este teléfono.',local:'Sin conexión compartida: lo que agregues se guarda solo en este teléfono.',cargando:'Conectando…'}[store.mode];
   const csv=col=>{
     const S=store.shared;
@@ -2636,7 +2652,7 @@ function Perfil({demo,setDemo,perfil,alias,setAlias,energia,store,me,byId,openPl
       <span class="tr"></span>
       <span class="stack" style=${{flex:1,minWidth:0}}><strong class="small">Ver ticks verdes de ejemplo</strong><span class="tiny muted">Muestra la certificación de usuarios con datos inventados y marcados “ejemplo” mientras no haya visitas reales. Apágalo para las pruebas de campo. No toca la base de datos ni los CSV.</span></span>
     </button>
-    <div class=${'note small'+(store.mode==='db'?' blue':'')}>${modeTxt}</div>
+    <div class=${'note small'+(store.mode==='db'?' blue':'')} onClick=${tocarNota}>${modeTxt}</div>
     ${me.owner && html`<section class="card stack" style=${{padding:'16px',gap:'12px'}}>
       <span class="eyebrow">Solo para ti · datos de la prueba de campo</span>
       <div class="stats" style=${{gridTemplateColumns:'repeat(2,1fr)'}}>
@@ -2650,8 +2666,8 @@ function Perfil({demo,setDemo,perfil,alias,setAlias,energia,store,me,byId,openPl
       <div class="stack" style=${{gap:'8px'}}>${[['participantes','Perfiles elegidos'],['visitas','Visitas y encuestas'],['comentarios','Comentarios'],['joyas','Lugares aportados']].map(([c,t])=>html`<button key=${c} class="btn btn-ghost btn-sm" style=${{width:'100%'}} onClick=${()=>exportar(c)}><${Icon} n="download" s=${18}/>${t} (CSV)</button>`)}</div>
       ${csvOpen && html`<textarea class="csv" readonly onFocus=${e=>e.target.select()} value=${csv(csvOpen)}></textarea>`}
     </section>`}
-    <button class="btn btn-ghost" onClick=${onReset}><${Icon} n="user" s=${18}/>Nuevo participante: empezar desde cero</button>
-    <p class="muted tiny" style=${{margin:'-8px 0 0',textAlign:'center'}}>Borra el perfil y la ruta de este teléfono. Los comentarios, visitas y lugares ya publicados se conservan.</p>
+    ${(dev||me.owner) && html`<button class="btn btn-ghost" onClick=${onReset}><${Icon} n="user" s=${18}/>Nuevo participante: empezar desde cero</button>
+    <p class="muted tiny" style=${{margin:'-8px 0 0',textAlign:'center'}}>Borra el perfil y la ruta de este teléfono. Los comentarios, visitas y lugares ya publicados se conservan.</p>`}
   </div></div>`;
 }
 
